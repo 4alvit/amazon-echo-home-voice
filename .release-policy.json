@@ -60,7 +60,7 @@
     ]
   },
   "fuzzing": {
-    "toolkit_ref": "2477ebb85d0eaa3af219563aeee8ad8b68fa73fa"
+    "toolkit_ref": "1e30b8c8224d1acff43c9295f87143173bbef1c1"
   },
   "change_scope": {
     "documentation_paths": ["GOVERNANCE.md", "ROADMAP.md", "architecture.md"],

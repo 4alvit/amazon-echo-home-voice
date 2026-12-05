@@ -25,58 +25,51 @@ jobs:
           python -m pip install --no-deps --no-build-isolation '.[multi-household]'
       - run: bash scripts/ci.sh unit
   webhook:
-    timeout-minutes: 30
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: bash scripts/ci.sh container
+    name: webhook
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: webhook
+      suite-command: |
+        bash scripts/ci.sh container
+      suite-timeout-minutes: 30
   worker-vpc:
-    timeout-minutes: 20
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-      - run: bash scripts/ci.sh worker
+    name: worker-vpc
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: worker-vpc
+      node-version: "22"
+      suite-command: |
+        bash scripts/ci.sh worker
+      suite-timeout-minutes: 20
   unified:
     name: Unified Alexa and Cast Linux image
-    timeout-minutes: 40
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: Build pinned combined image and test without live connectivity
-        run: bash scripts/ci.sh unified
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: Unified Alexa and Cast Linux image
+      suite-command: |
+        bash scripts/ci.sh unified
+      suite-timeout-minutes: 40
   keycloak:
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
-    timeout-minutes: 15
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - run: bash scripts/ci.sh keycloak
+    name: keycloak
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: keycloak
+      python-version: "3.12"
+      suite-command: |
+        bash scripts/ci.sh keycloak
+      suite-timeout-minutes: 15
   terraform:
     timeout-minutes: 15
     runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}

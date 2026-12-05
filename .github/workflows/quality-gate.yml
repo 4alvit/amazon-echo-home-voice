@@ -54,7 +54,7 @@ jobs:
     uses: ./.github/workflows/test.yml
     permissions:
       contents: read
-      actions: read
+      actions: write
     needs:
       - scope
       - workflow-contracts

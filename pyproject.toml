@@ -18,7 +18,7 @@ multi-household = ["cryptography==50.0.2"]
 webhook = [
   "certifi>=2026.10.19",
   "ask-sdk-webservice-support==1.3.3",
-  "gunicorn==23.0.0",
+  "gunicorn==27.0.1",
   # Upstream fix for OpenSSL versions with multiple-digit components (PyPI 1.3.0 lacks it).
   "oscrypto @ https://github.com/wbond/oscrypto/archive/d5f3437ed24257895ae1edd9e503cfb352e635a8.tar.gz#sha256=f40d112bb8b5ca8cd424d64d80b3bd39a48bc1d769206f2c4d79fd9b0618ae74",
 ]

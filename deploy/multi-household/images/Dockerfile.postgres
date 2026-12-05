@@ -10,7 +10,7 @@ ENV GOTOOLCHAIN=local CGO_ENABLED=0
 RUN go mod download && go mod verify && \
     GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-w -s' -o /out/gosu .
 
-FROM postgres:19.0-bookworm@sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241
+FROM postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
 COPY --from=gosu --chmod=0755 /out/gosu /usr/local/bin/gosu
 LABEL org.opencontainers.image.version="17.11-bookworm-security.1" \
       org.opencontainers.image.source="https://github.com/4alvit/amazon-echo-home-voice" \

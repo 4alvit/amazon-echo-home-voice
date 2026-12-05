@@ -3,27 +3,35 @@ on:
   workflow_call:
 permissions:
   contents: read
+
+# One definition, four providers. The shared ladder runs this
+# repository's own suite on whichever tier can start it, in the order
+# run.cloud -> GitHub-hosted -> Blacksmith -> self-hosted ARC, so a single
+# run fails over instead of failing. The suite command and its preparation
+# are copied from the job this replaces; only the provider order moved.
 jobs:
   tests:
-    timeout-minutes: 30
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
+    name: tests
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
     strategy:
       matrix:
-        python: ['3.11', '3.12', '3.13']
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ matrix.python }}
-      - run: |
-          python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-build.txt -r requirements-test.lock
-          python -m pip install --no-deps --no-build-isolation '.[multi-household]'
-      - run: bash scripts/ci.sh unit
+        python:
+        - '3.11'
+        - '3.12'
+        - '3.13'
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: tests
+      python-version: "${{ matrix.python }}"
+      # What the replaced job installed before running the suite.
+      setup-command: |
+        python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-build.txt -r requirements-test.lock
+        python -m pip install --no-deps --no-build-isolation '.[multi-household]'
+      suite-command: |
+        bash scripts/ci.sh unit
+      suite-timeout-minutes: 30
   webhook:
     name: webhook
     uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269

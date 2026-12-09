@@ -21,7 +21,7 @@ permissions:
 jobs:
   analysis:
     name: Scorecard analysis
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     permissions:
       # Needed to upload the results to code-scanning dashboard.
@@ -36,7 +36,7 @@ jobs:
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
@@ -45,20 +45,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: "Run analysis"
-        uses: ./.github/actions/scorecard
+      - name: Checkout the reviewed fail-closed scanner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          results_file: results.sarif
-          results_format: sarif
-          # (Optional) "write" PAT token. Uncomment the `repo_token` line below if:
-          # - you want to enable the Branch-Protection check on a *public* repository, or
-          # - you are installing Scorecards on a *private* repository
-          # To create the PAT, follow the steps in https://github.com/ossf/scorecard-action#authentication-with-pat.
-          # repo_token: ${{ secrets.SCORECARD_TOKEN }}
-
-          # The OpenSSF API only accepts allowlisted upstream action references.
-          # Keep reports in GitHub Security and artifacts with the pinned image.
-          publish_results: false
+          repository: victron-venus/venus-os-ci-toolkit
+          ref: c3c1d3eb1b6df6497ac9b3c074f7d22d778c806b
+          path: .scorecard-toolkit
+          persist-credentials: false
+      - name: Set up the scanner build toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: '1.27.3'
+          cache-dependency-path: .scorecard-toolkit/tools/scorecard-scan/go.sum
+      - name: Build the scanner from checksum-pinned dependencies
+        working-directory: .scorecard-toolkit/tools/scorecard-scan
+        env:
+          GOTOOLCHAIN: local
+        run: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/scorecard-scan" .
+      - name: Require a complete Scorecard analysis
+        env:
+          GITHUB_AUTH_TOKEN: ${{ github.token }}
+        run: >-
+          "$RUNNER_TEMP/scorecard-scan"
+          -repo "$GITHUB_REPOSITORY"
+          -commit "$GITHUB_SHA"
+          -output "$GITHUB_WORKSPACE/results.sarif"
 
       # Upload the results as artifacts (optional). Commenting out will disable uploads of run results in SARIF
       # format to the repository Actions tab.
@@ -71,6 +82,6 @@ jobs:
 
       # Upload the results to GitHub's code scanning dashboard.
       - name: "Upload to code-scanning"
-        uses: github/codeql-action/upload-sarif@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: results.sarif

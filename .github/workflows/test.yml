@@ -3,92 +3,107 @@ on:
   workflow_call:
 permissions:
   contents: read
+
+# One definition, four providers. The shared ladder runs this
+# repository's own suite on whichever tier can start it, in the order
+# run.cloud -> GitHub-hosted -> Blacksmith -> self-hosted ARC, so a single
+# run fails over instead of failing. The suite command and its preparation
+# are copied from the job this replaces; only the provider order moved.
 jobs:
   tests:
-    timeout-minutes: 30
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
+    name: tests
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
     strategy:
       matrix:
-        python: ['3.11', '3.12', '3.13']
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
-        with:
-          python-version: ${{ matrix.python }}
-      - run: |
-          python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-build.txt -r requirements-test.lock
-          python -m pip install --no-deps --no-build-isolation '.[multi-household]'
-      - run: bash scripts/ci.sh unit
+        python:
+          - '3.11'
+          - '3.12'
+          - '3.13'
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: tests
+      python-version: "${{ matrix.python }}"
+      # What the replaced job installed before running the suite.
+      setup-command: |
+        python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-build.txt -r requirements-test.lock
+        python -m pip install --no-deps --no-build-isolation '.[multi-household]'
+      suite-command: |
+        bash scripts/ci.sh unit
+      suite-timeout-minutes: 30
   webhook:
-    timeout-minutes: 30
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: bash scripts/ci.sh container
+    name: webhook
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: webhook
+      suite-command: |
+        bash scripts/ci.sh container
+      suite-timeout-minutes: 30
   worker-vpc:
-    timeout-minutes: 20
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-      - run: bash scripts/ci.sh worker
+    name: worker-vpc
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: worker-vpc
+      node-version: "22"
+      suite-command: |
+        bash scripts/ci.sh worker
+      suite-timeout-minutes: 20
+  unified:
+    name: Unified Alexa and Cast Linux image
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: Unified Alexa and Cast Linux image
+      suite-command: |
+        bash scripts/ci.sh unified
+      suite-timeout-minutes: 40
   keycloak:
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
-    timeout-minutes: 15
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
-        with:
-          egress-policy: audit
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: '3.12'
-      - run: bash scripts/ci.sh keycloak
+    name: keycloak
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: keycloak
+      python-version: "3.12"
+      suite-command: |
+        bash scripts/ci.sh keycloak
+      suite-timeout-minutes: 15
   terraform:
     timeout-minutes: 15
     runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: '1.15.7'
           terraform_wrapper: false
       - run: bash scripts/ci.sh terraform
   lambda-package:
     name: Lambda Python 3.12 package
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
     timeout-minutes: 15
     steps:
-      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build and test in the pinned matching Linux SAM image
@@ -99,6 +114,7 @@ jobs:
             public.ecr.aws/sam/build-python3.12@sha256:6fcfdfc2cb86f20f1a9b62b86fcf376e2be6959e5c3f561fc6cc31931a091e0b \
             -euc 'sam build --template-file template.yaml --build-dir /tmp/voice-build --cache-dir /tmp/voice-cache
           export PYTHONPATH=/tmp/voice-build/HomeEnergyFunction
-          python3.12 -c "import cryptography; assert cryptography.__version__ == \"50.0.2\"; from amazon_echo_home_voice.lambda_handler import lambda_handler"
+          python3.12 scripts/check_dependency_locks.py --installed
+          python3.12 -c "from amazon_echo_home_voice.lambda_handler import lambda_handler"
           python3.12 tests/inspect_tls_runtime.py
           python3.12 -m unittest discover -s tests -p test_tls_policy.py -v'

@@ -42,8 +42,11 @@ SPEC.loader.exec_module(GENERATOR)
 ISSUER = "https://auth.example.test/realms/home-energy"
 ALEXA_REDIRECT = "https://alexa.example.test/exact-callback"
 PORTAL_REDIRECT = "https://connect.example.test/callback"
-KEYCLOAK_IMAGE = "quay.io/keycloak/keycloak:26.7.3@sha256:ff4257d0d64efbe99ed1ddfaf07765cc3c36dc7518bf8324d41961327f441c54"
-POSTGRES_IMAGE = "postgres:17.11-bookworm@sha256:051f7b7b3abdd564d5d1bd1e8c4b9c1b6e77087d1dd22020ede611c096a272e0"
+KEYCLOAK_IMAGE = os.environ.get("KEYCLOAK_IMAGE", "quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332")
+STARTUP_TIMEOUT = int(os.environ.get("KEYCLOAK_STARTUP_TIMEOUT", "300"))
+if not 30 <= STARTUP_TIMEOUT <= 900:
+    raise ValueError("KEYCLOAK_STARTUP_TIMEOUT must be between 30 and 900 seconds")
+POSTGRES_IMAGE = os.environ.get("POSTGRES_IMAGE", "postgres:17.11-bookworm@sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5eeeb8f0b8bb11857a5")
 
 
 class AuthorizationRejected(Exception):
@@ -158,6 +161,8 @@ def provider():
     private_directory.mkdir(mode=0o700, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="energy-oauth-smoke-", dir=private_directory) as temporary:
         directory = Path(temporary)
+        # NAS inherited ACLs may broaden mkdir mode; enforce the private fixture boundary.
+        directory.chmod(0o700)
         password = secrets.token_urlsafe(36)
         values = {
             "OAUTH_ISSUER": ISSUER,
@@ -275,7 +280,7 @@ def provider():
             def opener(*handlers):
                 return build_opener(ProxyHandler({}), TestTLS(), NoRedirects(), *handlers)
 
-            readiness_deadline = time.monotonic() + 300
+            readiness_deadline = time.monotonic() + STARTUP_TIMEOUT
             while time.monotonic() < readiness_deadline:
                 try:
                     with opener().open(ISSUER + "/.well-known/openid-configuration", timeout=2) as response:
@@ -287,6 +292,29 @@ def provider():
                     time.sleep(1)
             else:
                 raise RuntimeError("The disposable identity provider did not become ready.")
+            # Inspect only aggregate metadata from disposable synthetic accounts.
+            # Equal input passwords must have distinct salts and stored hashes.
+            password_summary = docker(
+                "exec", db_name, "psql", "-U", "keycloak", "-d", "keycloak", "-Atc",
+                """SELECT count(*),
+                    bool_and(coalesce(
+                        c.credential_data::jsonb->>'algorithm' = 'argon2'
+                        AND c.credential_data::jsonb->>'hashIterations' = '5'
+                        AND c.credential_data::jsonb->'additionalParameters'->'type'->>0 = 'id'
+                        AND c.credential_data::jsonb->'additionalParameters'->'memory'->>0 = '7168'
+                        AND c.credential_data::jsonb->'additionalParameters'->'parallelism'->>0 = '1'
+                        AND octet_length(decode(c.secret_data::jsonb->>'salt', 'base64')) >= 16
+                        AND octet_length(decode(c.secret_data::jsonb->>'value', 'base64')) = 32,
+                        false)),
+                    count(DISTINCT c.secret_data::jsonb->>'salt'),
+                    count(DISTINCT c.secret_data::jsonb->>'value')
+                    FROM credential c
+                    JOIN user_entity u ON u.id = c.user_id
+                    JOIN realm r ON r.id = u.realm_id
+                    WHERE r.name = 'home-energy' AND c.type = 'password';""",
+            )
+            if password_summary != "2|t|2|2":
+                raise RuntimeError("Synthetic account password hashing did not meet the policy.")
             config = OAuthConfig(
                 issuer=ISSUER, authorization_url=discovery["authorization_endpoint"],
                 token_url=discovery["token_endpoint"], introspection_url=discovery["introspection_endpoint"],

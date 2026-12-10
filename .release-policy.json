@@ -54,7 +54,7 @@
         "ecosystem": "pep440"
       }
     ],
-    "toolkit_revision": "5e413f80a4353d328b4529eae57992ac3987e2dd",
+    "toolkit_revision": "2dc3179492404792edcbe1454b95cef137cee2da",
     "required_build_receipts": [
       "release-inputs-package.json"
     ]
@@ -63,7 +63,11 @@
     "toolkit_ref": "a01780fd1e8988376ca657a8890b1b43e101d07f"
   },
   "change_scope": {
-    "documentation_paths": ["GOVERNANCE.md", "ROADMAP.md", "architecture.md"],
+    "documentation_paths": [
+      "GOVERNANCE.md",
+      "ROADMAP.md",
+      "architecture.md"
+    ],
     "required_paths": [
       "README.md",
       "CHANGELOG.md"

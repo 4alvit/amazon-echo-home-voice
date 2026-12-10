@@ -63,8 +63,8 @@ class ResponseFramingTests(unittest.TestCase):
                 )
                 with (
                     patch.object(
-                        rc.subprocess,
-                        "run",
+                        rc,
+                        "run_process",
                         side_effect=[result, http_response(stdout=b"COMPLETE")],
                     ) as run,
                     patch.object(rc.time, "sleep") as sleep,
@@ -95,7 +95,7 @@ class ResponseFramingTests(unittest.TestCase):
                     partial += newline + b"partial response body"
                 result = subprocess.TimeoutExpired(["gh"], 30, output=partial)
                 with (
-                    patch.object(rc.subprocess, "run", side_effect=[result]) as run,
+                    patch.object(rc, "run_process", side_effect=[result]) as run,
                     patch.object(rc.time, "sleep") as sleep,
                 ):
                     with self.assertRaises(rc.GitHubError) as error:
@@ -115,7 +115,7 @@ class ResponseFramingTests(unittest.TestCase):
                     else self.failed(stdout=partial)
                 )
                 with (
-                    patch.object(rc.subprocess, "run", side_effect=[result]) as run,
+                    patch.object(rc, "run_process", side_effect=[result]) as run,
                     patch.object(rc.time, "sleep") as sleep,
                 ):
                     with self.assertRaises(rc.GitHubError) as error:
@@ -133,8 +133,8 @@ class ResponseFramingTests(unittest.TestCase):
                 )
                 with (
                     patch.object(
-                        rc.subprocess,
-                        "run",
+                        rc,
+                        "run_process",
                         side_effect=[result, http_response(stdout=b'[{"id":2}]')],
                     ) as run,
                     patch.object(rc.time, "sleep"),
@@ -147,8 +147,8 @@ class ResponseFramingTests(unittest.TestCase):
         result = subprocess.TimeoutExpired(["gh"], 30, output=partial)
         with (
             patch.object(
-                rc.subprocess,
-                "run",
+                rc,
+                "run_process",
                 side_effect=[result, http_response(stdout=b'{"id":7}')],
             ) as run,
             patch.object(rc.time, "sleep"),
@@ -170,7 +170,7 @@ class ResponseFramingTests(unittest.TestCase):
                         else self.failed(stdout=partial)
                     )
                     with (
-                        patch.object(rc.subprocess, "run", side_effect=[result]) as run,
+                        patch.object(rc, "run_process", side_effect=[result]) as run,
                         patch.object(rc.time, "sleep") as sleep,
                     ):
                         with self.assertRaises(rc.GitHubError) as error:

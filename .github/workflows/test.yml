@@ -12,7 +12,7 @@ permissions:
 jobs:
   tests:
     name: tests
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@28ff8fea84401c9b85446eafa3332af1b6d4f7db
     strategy:
       matrix:
         python:
@@ -34,7 +34,7 @@ jobs:
       suite-timeout-minutes: 30
   webhook:
     name: webhook
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@28ff8fea84401c9b85446eafa3332af1b6d4f7db
     permissions:
       contents: read
       actions: write
@@ -45,7 +45,7 @@ jobs:
       suite-timeout-minutes: 30
   worker-vpc:
     name: worker-vpc
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@28ff8fea84401c9b85446eafa3332af1b6d4f7db
     permissions:
       contents: read
       actions: write
@@ -57,7 +57,7 @@ jobs:
       suite-timeout-minutes: 20
   unified:
     name: Unified Alexa and Cast Linux image
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@28ff8fea84401c9b85446eafa3332af1b6d4f7db
     permissions:
       contents: read
       actions: write
@@ -68,7 +68,7 @@ jobs:
       suite-timeout-minutes: 40
   keycloak:
     name: keycloak
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@28ff8fea84401c9b85446eafa3332af1b6d4f7db
     permissions:
       contents: read
       actions: write

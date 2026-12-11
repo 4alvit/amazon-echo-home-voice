@@ -90,6 +90,30 @@ class UnifiedRuntimeTest(unittest.TestCase):
             with self.subTest(host=host), self.assertRaises(runtime.ConfigurationError):
                 runtime.ipv4(host, loopback=False)
 
+    def test_alexa_lan_bind_requires_explicit_opt_in(self):
+        alexa = self.root / "alexa-lan.env"
+        alexa.write_text("ASK_SKILL_ID=test-skill\nIGW_URL=https://gateway.example/v1/energy\n"
+                         "IGW_READ_TOKEN=alexa-only\n")
+        self.env["UNIFIED_ALEXA_ENV_FILE"] = str(alexa)
+        self.env["UNIFIED_ALEXA_BIND"] = "192.168.160.58"
+        with self.assertRaises(runtime.ConfigurationError):
+            runtime.child_specs(self.env)
+        self.env["UNIFIED_ALEXA_ALLOW_LAN_BIND"] = "true"
+        alexa_child, cast_child = runtime.child_specs(self.env)
+        self.assertEqual((alexa_child.host, alexa_child.port), ("192.168.160.58", 8091))
+        self.assertEqual(cast_child.name, "cast")
+        for host in ("0.0.0.0", "8.8.8.8", "224.1.1.1"):
+            with self.subTest(host=host), self.assertRaises(runtime.ConfigurationError):
+                self.env["UNIFIED_ALEXA_BIND"] = host
+                runtime.child_specs(self.env)
+
+    def test_probe_reuses_one_opener(self):
+        with patch.object(runtime.urllib.request, "build_opener") as build_opener:
+            child = runtime.Child("test", (), {}, "127.0.0.1", 1, "/health")
+            for _ in range(3):
+                runtime.probe(child, timeout=0.01)
+        self.assertEqual(build_opener.call_count, 0)
+
     def test_cast_media_origin_must_match_bound_address(self):
         self.cast.write_text(self.cast.read_text().replace(
             "http://192.168.10.20:8091", "http://192.168.10.99:8091"))

@@ -75,16 +75,21 @@ def integer(env: dict, key: str, default: int, low: int, high: int) -> int:
         raise ConfigurationError("Invalid integer: " + key) from None
 
 
-def ipv4(value: str, *, loopback: bool) -> str:
+PRIVATE_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+
+
+def ipv4(value: str, *, loopback: bool, private: bool = False) -> str:
     try:
         address = ipaddress.IPv4Address(value)
         if address.is_unspecified or address.is_multicast or address.is_link_local:
             raise ValueError()
-        if loopback:
-            if not address.is_loopback:
+        if address.is_loopback:
+            if not loopback:
                 raise ValueError()
-        elif not any(address in ipaddress.IPv4Network(network) for network in
-                     ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+            return str(address)
+        if not any(address in ipaddress.IPv4Network(network) for network in PRIVATE_NETWORKS):
+            raise ValueError()
+        if loopback and not private:
             raise ValueError()
         return str(address)
     except ValueError:
@@ -110,7 +115,10 @@ def child_specs(env: dict[str, str]) -> list[Child]:
             raise ConfigurationError("Unified runtime supports personal Alexa mode only")
         if not all(config.get(key) for key in ("ASK_SKILL_ID", "IGW_URL", "IGW_READ_TOKEN")):
             raise ConfigurationError("Missing required personal Alexa configuration")
-        host = ipv4(env.get("UNIFIED_ALEXA_BIND", "127.0.0.1"), loopback=True)
+        # Loopback stays the default. A remote private listener is an explicit opt-in
+        # for placements whose tunnel connector cannot share this network namespace.
+        lan = flag(env, "UNIFIED_ALEXA_ALLOW_LAN_BIND", "false")
+        host = ipv4(env.get("UNIFIED_ALEXA_BIND", "127.0.0.1"), loopback=True, private=lan)
         port = integer(env, "UNIFIED_ALEXA_PORT", 8091, 1024, 65535)
         config["ENERGY_VOICE_MODE"] = "personal"
         command = (sys.executable, "-m", "gunicorn", "--config",
@@ -159,11 +167,16 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+# Building an opener is expensive on every probe tick and the configuration is
+# immutable for the process lifetime, so build it once and reuse it.
+PROBE_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+
+
 def probe(child: Child, timeout: float = 3) -> bool:
     # Never use proxy env, follow redirects, send credentials or request home data.
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     try:
-        with opener.open(f"http://{child.host}:{child.port}{child.health_path}", timeout=timeout) as res:
+        with PROBE_OPENER.open(f"http://{child.host}:{child.port}{child.health_path}",
+                               timeout=timeout) as res:
             body = res.read(4097)
             return res.status == 200 and len(body) <= 4096 and json.loads(body).get("status") == "ok"
     except urllib.error.HTTPError as error:

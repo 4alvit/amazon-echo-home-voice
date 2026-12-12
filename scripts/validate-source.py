@@ -7,6 +7,7 @@ import ast
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 try:
@@ -91,11 +92,16 @@ def main():
     print(
         "Deployment, credentials, firmware behavior and browser playback are outside this check."
     )
-    if not shutil.which("actionlint"):
+    wrapper = Path(__file__).resolve().parent / "actionlint_compat.py"
+    if not wrapper.is_file():
         raise SystemExit(
-            "Install actionlint 1.7.12 to validate GitHub workflow semantics"
+            "Render the toolkit files first: scripts/actionlint_compat.py is missing"
         )
-    subprocess.run(["actionlint", "-shellcheck="], cwd=root, check=True)
+    # The wrapper runs the same pinned actionlint and blanks only the reviewed
+    # concurrency queue field that older actionlint releases reject.
+    subprocess.run(
+        [sys.executable, str(wrapper), "-shellcheck="], cwd=root, check=True
+    )
 
 
 if __name__ == "__main__":

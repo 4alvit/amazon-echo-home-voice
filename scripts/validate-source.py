@@ -99,9 +99,7 @@ def main():
         )
     # The wrapper runs the same pinned actionlint and blanks only the reviewed
     # concurrency queue field that older actionlint releases reject.
-    subprocess.run(
-        [sys.executable, str(wrapper), "-shellcheck="], cwd=root, check=True
-    )
+    subprocess.run([sys.executable, str(wrapper)], cwd=root, check=True)
 
 
 if __name__ == "__main__":

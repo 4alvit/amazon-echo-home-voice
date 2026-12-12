@@ -95,7 +95,7 @@ def main():
         raise SystemExit(
             "Install actionlint 1.7.12 to validate GitHub workflow semantics"
         )
-    subprocess.run(["actionlint", "-shellcheck="], cwd=root, check=True)
+    subprocess.run(["python3", "scripts/actionlint_compat.py"], cwd=root, check=True)
 
 
 if __name__ == "__main__":

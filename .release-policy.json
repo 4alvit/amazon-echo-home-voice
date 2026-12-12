@@ -29,7 +29,6 @@
   "version_file": "pyproject.toml",
   "artifact_pattern": "release-assets*",
   "single_entry_ci": true,
-  "release_concurrency": {"queue": "single"},
   "release_notes": "CHANGELOG.md",
   "container_assets": {},
   "versioning": {
@@ -56,13 +55,13 @@
         "ecosystem": "pep440"
       }
     ],
-    "toolkit_revision": "da0a3cfb3f5f1b110973b6e12ed0297b8d6c2289",
+    "toolkit_revision": "2b680c5f7d42780049ee38af90c0e955b6fe0f45",
     "required_build_receipts": [
       "release-inputs-package.json"
     ]
   },
   "fuzzing": {
-    "toolkit_ref": "da0a3cfb3f5f1b110973b6e12ed0297b8d6c2289"
+    "toolkit_ref": "2b680c5f7d42780049ee38af90c0e955b6fe0f45"
   },
   "change_scope": {
     "documentation_paths": [

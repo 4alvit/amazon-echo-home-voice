@@ -29,9 +29,17 @@ jobs:
             --output "$archive"
           printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' "$archive" | sha256sum --check --strict
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          printf '%s\n' "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Install the lint parser
+        run: |
+          python3 -m pip install --require-hashes --only-binary=:all: -r .github/requirements-workflow-contracts.txt
+          printf '%s\n' "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Install the lint parser
+        run: |
+          python3 -m pip install --require-hashes --only-binary=:all: -r .github/requirements-workflow-contracts.txt
       - name: Validate the automation callers and this workflow
         run: |
-          "$RUNNER_TEMP/actionlint" \
+          python3 scripts/actionlint_compat.py \
             .github/workflows/auto-approve.yml \
             .github/workflows/auto-merge.yml \
             .github/workflows/test.yml \

@@ -55,13 +55,13 @@
         "ecosystem": "pep440"
       }
     ],
-    "toolkit_revision": "2cdf603f9933740252f038af4218c2a2547aa6a3",
+    "toolkit_revision": "8a845706d8698e46fc3edc67cd7b8b2ce30f54de",
     "required_build_receipts": [
       "release-inputs-package.json"
     ]
   },
   "fuzzing": {
-    "toolkit_ref": "2cdf603f9933740252f038af4218c2a2547aa6a3"
+    "toolkit_ref": "8a845706d8698e46fc3edc67cd7b8b2ce30f54de"
   },
   "change_scope": {
     "documentation_paths": [
@@ -80,5 +80,8 @@
   },
   "release_concurrency": {
     "queue": "single"
+  },
+  "version_state": {
+    "file": "VERSION"
   }
 }

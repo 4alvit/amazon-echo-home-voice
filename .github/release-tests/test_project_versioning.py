@@ -19,6 +19,7 @@ import package_release as package
 import release_version_adapter as adapter
 import stage_release_assets as staging
 import version_plan as versions
+import version_state
 import version_receipt as receipts
 
 
@@ -31,7 +32,7 @@ class ProjectVersioningTest(unittest.TestCase):
         self.root = Path(self.temporary.name)
         package.snapshot(ROOT, self.root)
         self.policy = json.loads((self.root / ".release-policy.json").read_text())
-        self.base = versions.read_base_version(self.root, self.policy)
+        self.base = version_state.base_version(self.root, self.policy)
         self.name = self.policy["repository"].split("/")[1]
         # This offline source-archive test does not substitute for real wheel or OCI builds.
         config = json.loads((self.root / ".release-package.json").read_text())
@@ -77,8 +78,8 @@ class ProjectVersioningTest(unittest.TestCase):
         subprocess.run(
             [
                 sys.executable,
-                str(self.root / "scripts/version_plan.py"),
-                "sync",
+                str(self.root / "scripts/apply_release_plan.py"),
+                
                 "--root",
                 str(self.root),
                 "--plan",

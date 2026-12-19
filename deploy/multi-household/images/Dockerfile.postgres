@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29
 # Replace only the old Go-built privilege-drop helper; PostgreSQL stays 17.11.
-FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS gosu
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS gosu
 ADD --checksum=sha256:cd9719b775dbfedae53923c9b0dc792b66d42c51e0b36652ed6f747fbadc0164 https://codeload.github.com/tianon/gosu/tar.gz/refs/tags/1.19 /tmp/gosu.tar.gz
 WORKDIR /src
 RUN tar -xzf /tmp/gosu.tar.gz --strip-components=1
@@ -10,7 +10,7 @@ ENV GOTOOLCHAIN=local CGO_ENABLED=0
 RUN go mod download && go mod verify && \
     GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags='-w -s' -o /out/gosu .
 
-FROM postgres:17.12-bookworm@sha256:d37cf83f425854e3332fe14def56d7f1562ee512fe7b7888b9754e3b62d32a85
+FROM postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
 COPY --from=gosu --chmod=0755 /out/gosu /usr/local/bin/gosu
 LABEL org.opencontainers.image.version="17.11-bookworm-security.1" \
       org.opencontainers.image.source="https://github.com/4alvit/amazon-echo-home-voice" \

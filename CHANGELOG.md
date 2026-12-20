@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.7] - Unreleased
+## [0.3.8] - Unreleased
 
 ### Changed
 

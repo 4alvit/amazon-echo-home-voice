@@ -26,7 +26,7 @@ COPY deploy/unified/supervisor.py deploy/unified/healthcheck.py /opt/unified/
 ARG ALEXA_REVISION=unknown
 LABEL org.opencontainers.image.title="Unified personal Alexa and Cast gateway" \
       org.opencontainers.image.revision=$ALEXA_REVISION \
-      org.igw.cast.revision="9b5d8bc87fe8ca776255bb5a11b55521d3d8221f"
+      org.igw.cast.revision="4faad565c470c571dd10f7e13f4f80fb197132d1"
 USER 10001:10001
 STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=15s --timeout=15s --start-period=100s --retries=3 \

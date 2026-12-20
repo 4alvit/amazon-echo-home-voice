@@ -54,11 +54,11 @@
   },
   "packageRules": [
     {
-      "description": "The unified image installs the Cast service from the reviewed archive pinned in deploy/unified/source-pin.json, and that archive's own metadata requires cryptography==50.0.2 exactly; `pip check` in the Dockerfile rejects anything else. Move the source pin and this range together, as one reviewed product change.",
+      "description": "The unified image installs the Cast service from the reviewed archive pinned in deploy/unified/source-pin.json, and that archive's own metadata requires cryptography==51.0.1 exactly; `pip check` in the Dockerfile rejects anything else. Move the source pin and this range together, as one reviewed product change.",
       "matchPackageNames": [
         "cryptography"
       ],
-      "allowedVersions": "<51"
+      "allowedVersions": "<52"
     }
   ]
 }

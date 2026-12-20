@@ -1,4 +1,4 @@
-FROM python:3.15-slim-bookworm@sha256:703fe652e2a2e47adbeaad9e7513221004a80f013c7c2e01a5ddccf2854c43cc
+FROM python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
 # Debian security updates remain available; record the resulting image digest.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -26,7 +26,7 @@ COPY deploy/unified/supervisor.py deploy/unified/healthcheck.py /opt/unified/
 ARG ALEXA_REVISION=unknown
 LABEL org.opencontainers.image.title="Unified personal Alexa and Cast gateway" \
       org.opencontainers.image.revision=$ALEXA_REVISION \
-      org.igw.cast.revision="9b5d8bc87fe8ca776255bb5a11b55521d3d8221f"
+      org.igw.cast.revision="4faad565c470c571dd10f7e13f4f80fb197132d1"
 USER 10001:10001
 STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=15s --timeout=15s --start-period=100s --retries=3 \

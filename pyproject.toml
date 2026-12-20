@@ -10,11 +10,11 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 dependencies = [
-    "cryptography==50.0.2; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+    "cryptography==51.0.1; sys_platform != 'darwin' or platform_machine != 'x86_64'",
 ]
 
 [project.optional-dependencies]
-multi-household = ["cryptography==50.0.2"]
+multi-household = ["cryptography==51.0.1"]
 webhook = [
   "certifi>=2026.10.19",
   "ask-sdk-webservice-support==1.3.3",

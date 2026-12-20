@@ -22,8 +22,8 @@ approved. This package does not manage it.
 - Alexa comes from the reviewed repository checkout used as the build context.
   Pass its commit to the `ALEXA_REVISION` build argument.
 - Cast comes from commit
-  `9b5d8bc87fe8ca776255bb5a11b55521d3d8221f` of
-  [google-home-voice-stats](https://github.com/4alvit/google-home-voice-stats/tree/9b5d8bc87fe8ca776255bb5a11b55521d3d8221f).
+  `4faad565c470c571dd10f7e13f4f80fb197132d1` of
+  [google-home-voice-stats](https://github.com/4alvit/google-home-voice-stats/tree/4faad565c470c571dd10f7e13f4f80fb197132d1).
   `source-pin.json` pins the archive URL and SHA-256; `fetch_source.py` verifies
   the download before extracting or installing it. Its MIT license is retained
   in the image.

@@ -7,12 +7,21 @@ backups and run `../identity_compose.py --require-hardened` before a deployment.
 The wrapper also detects an existing security image or its private marker and
 rejects a missing or unreviewed override before changing containers.
 
-The November 2026 builds keep the same application/database release:
+The November 2026 builds kept the same application/database release, and the recipes
+below record what they build now:
 
-- `Dockerfile.keycloak`: Keycloak 26.8.1 with Guava 33.7.2-jre, fixing
-  [CVE-2026-102554](https://github.com/advisories/GHSA-xxph-c9ww-hj94). The existing
-  Quarkus classpath filename is preserved; the JAR's embedded Maven metadata
-  identifies the new version. Source and artifact digests are checked at build.
+- `Dockerfile.keycloak`: Keycloak 26.8.4, carrying the Guava release that fixes
+  [CVE-2026-102554](https://github.com/advisories/GHSA-xxph-c9ww-hj94). The pinned
+  base image ships Guava 33.7.2-jre itself, under its own Quarkus classpath name. A
+  build-time assertion requires exactly one `com.google.guava.guava-*-jre.jar` at or
+  above 33.7.2 in `/opt/keycloak/lib/lib/main` and fails the build below that floor,
+  so a base that regresses cannot be published. **2026-12-23:** the build previously
+  `ADD`ed `guava-33.7.2-jre.jar` over `com.google.guava.guava-33.6.0-jre.jar`. That
+  filename exists on 26.8.1 and not on 26.8.4, so the copy had stopped replacing
+  anything and written an unused duplicate of bytes the base already provides, while
+  this file still described it as the fix. The override was removed; the CVE stays
+  mitigated by the base image's own Guava 33.7.2, and the assertion is what now holds
+  that true rather than a comment.
 - `Dockerfile.postgres`: PostgreSQL 17.11 on Bookworm with gosu 1.19 rebuilt using
   Go 1.27.3. Only the gosu executable changes. The database major version,
   libraries, extensions and data directory format remain the upstream release.
@@ -21,7 +30,7 @@ Build for the server architecture without loading into the developer daemon:
 
 ```bash
 docker buildx build --platform linux/amd64 -f Dockerfile.keycloak \
-  -t keycloak-security:26.8.1-security.1 --output type=docker,dest=keycloak.tar .
+  -t keycloak-security:26.8.4-security.1 --output type=docker,dest=keycloak.tar .
 docker buildx build --platform linux/amd64 -f Dockerfile.postgres \
   -t postgres-security:17.11-bookworm-security.1 --output type=docker,dest=postgres.tar .
 trivy image --input keycloak.tar --scanners vuln --severity HIGH,CRITICAL
